@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>剪刀石頭布冒險遊戲</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Microsoft JhengHei", system-ui, sans-serif;
+    margin: 0; min-height: 100vh; padding: 24px;
+    display: flex; align-items: center; justify-content: center;
+    color: #28243d;
+    background: linear-gradient(135deg, #dbeafe, #f3e8ff 55%, #ffe4e6);
+  }
+  .game-container {
+    width: min(100%, 560px); background: white; padding: clamp(20px, 5vw, 34px);
+    border-radius: 24px; box-shadow: 0 16px 50px #4c39852b;
+  }
+  h1 { color: #6c63ff; margin: 0 0 8px; font-size: clamp(1.5rem, 5vw, 2rem); }
+  h2, h3 { margin-top: 12px; }
+  .subtitle { color: #777; margin: 0 0 24px; }
+  input {
+    display: block; width: 100%; padding: 13px 14px; margin: 12px 0;
+    border: 1px solid #d8d5e8; border-radius: 10px; font-size: 16px;
+  }
+  button {
+    border: 0; border-radius: 12px; padding: 12px 15px; font-size: 16px;
+    cursor: pointer; transition: transform .15s, opacity .15s;
+  }
+  button:hover:not(:disabled) { transform: translateY(-2px); }
+  button:disabled { cursor: not-allowed; opacity: .45; }
+  .start-button { background: #6c63ff; color: white; width: 100%; }
+  .choice-button { background: #e8e9ff; width: 100%; min-height: 100px; font-size: 19px; }
+  .choice-button span { display: block; font-size: 34px; margin-bottom: 6px; }
+  .reset-button { background: #ffe0e0; width: 100%; margin-top: 14px; }
+  #gameArea { display: none; }
+  .welcome { background: #f5f3ff; padding: 14px; border-radius: 12px; line-height: 1.7; }
+  .scoreboard {
+    display: flex; align-items: center; justify-content: space-around; gap: 12px;
+    background: #faf9ff; border: 1px solid #eee; border-radius: 16px; padding: 18px;
+    text-align: center; margin: 18px 0;
+  }
+  .score { font-size: 40px; font-weight: 800; color: #6c63ff; }
+  .versus { color: #999; font-weight: bold; }
+  .hand { font-size: 35px; min-height: 42px; }
+  .round { font-weight: 700; color: #6c63ff; }
+  .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+  #result {
+    margin-top: 18px; min-height: 70px; padding: 16px; border-radius: 12px;
+    background: #f7f7fb; text-align: center; font-weight: 700; line-height: 1.6;
+  }
+  .history { margin-top: 18px; padding: 14px; border: 1px solid #eee; border-radius: 12px; }
+  .history ul { padding-left: 22px; margin-bottom: 0; }
+  .history li { margin: 8px 0; }
+  .small { color: #777; font-size: 14px; }
+  @media (max-width: 420px) {
+    body { padding: 12px; }
+    .choices { gap: 6px; }
+    .choice-button { padding: 10px 5px; min-height: 88px; font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="game-container">
+  <h1>✊✋✌️ 剪刀石頭布冒險</h1>
+  <p class="subtitle">終極對決 · 先拿 3 勝者獲勝</p>
+
+  <div id="loginArea">
+    <h2>🧙 冒險者登入</h2>
+    <input type="text" id="playerName" placeholder="請輸入你的冒險者名字" maxlength="30">
+    <input type="text" id="equipment" placeholder="請輸入裝備，例如：魔法魔杖" maxlength="50">
+    <button class="start-button" onclick="startGame()">⚔️ 開始冒險</button>
+  </div>
+
+  <div id="gameArea">
+    <div class="welcome" id="welcome"></div>
+    <p class="round" id="round">第 1 回合</p>
+
+    <div class="scoreboard">
+      <div>
+        <strong id="playerLabel">玩家</strong>
+        <div class="hand" id="playerHand">❔</div>
+        <div class="score" id="playerScore">0</div>
+      </div>
+      <div class="versus">VS</div>
+      <div>
+        <strong>🤖 電腦</strong>
+        <div class="hand" id="computerHand">❔</div>
+        <div class="score" id="computerScore">0</div>
+      </div>
+    </div>
+
+    <h3 style="text-align:center">選擇你的拳！</h3>
+    <div class="choices">
+      <button class="choice-button" onclick="play('剪刀')"><span>✌️</span>剪刀</button>
+      <button class="choice-button" onclick="play('石頭')"><span>✊</span>石頭</button>
+      <button class="choice-button" onclick="play('布')"><span>✋</span>布</button>
+    </div>
+    <div id="result" aria-live="polite">準備好開始冒險了嗎？</div>
+    <div class="history" id="historyArea" style="display:none">
+      <strong>📜 戰鬥紀錄</strong>
+      <ul id="history"></ul>
+    </div>
+    <button class="reset-button" onclick="resetGame()">🔄 重新開始冒險</button>
+  </div>
+</div>
+
+<script>
+  let name = "";
+  let equipment = "";
+  let playerWins = 0;
+  let computerWins = 0;
+  let roundNum = 1;
+  const options = ["剪刀", "石頭", "布"];
+  const emoji = { "剪刀": "✌️", "石頭": "✊", "布": "✋" };
+
+  function startGame() {
+    name = document.getElementById("playerName").value.trim();
+    equipment = document.getElementById("equipment").value.trim();
+    if (!name) { alert("請輸入冒險者名字！"); return; }
+    if (!equipment) { alert("請輸入你的裝備！"); return; }
+    playerWins = 0; computerWins = 0; roundNum = 1;
+    document.getElementById("loginArea").style.display = "none";
+    document.getElementById("gameArea").style.display = "block";
+    document.getElementById("welcome").textContent =
+      `歡迎勇敢的冒險者【${name}】！你已經裝備了【${equipment}】，準備迎接猜拳挑戰！`;
+    document.getElementById("playerLabel").textContent = name;
+    updateScore();
+    document.getElementById("result").textContent = "冒險開始！請選擇你的拳。";
+    document.getElementById("history").innerHTML = "";
+    document.getElementById("historyArea").style.display = "none";
+    document.getElementById("playerHand").textContent = "❔";
+    document.getElementById("computerHand").textContent = "❔";
+    setButtonsEnabled(true);
+  }
+
+  function play(playerChoice) {
+    if (playerWins >= 3 || computerWins >= 3) return;
+    const computerChoice = options[Math.floor(Math.random() * options.length)];
+    let message;
+
+    if (playerChoice === computerChoice) {
+      message = "🤝 平手！沒有人得分。";
+    } else if (
+      (playerChoice === "剪刀" && computerChoice === "布") ||
+      (playerChoice === "石頭" && computerChoice === "剪刀") ||
+      (playerChoice === "布" && computerChoice === "石頭")
+    ) {
+      playerWins++;
+      message = "🎉 這回合你贏了！";
+    } else {
+      computerWins++;
+      message = "💥 這回合電腦贏了！";
+    }
+
+    document.getElementById("playerHand").textContent = emoji[playerChoice];
+    document.getElementById("computerHand").textContent = emoji[computerChoice];
+    updateScore();
+
+    const historyItem = document.createElement("li");
+    historyItem.textContent = `第 ${roundNum} 回合：你出${playerChoice}，電腦出${computerChoice} — ${message}`;
+    document.getElementById("history").prepend(historyItem);
+    document.getElementById("historyArea").style.display = "block";
+
+    if (playerWins === 3) {
+      document.getElementById("result").textContent =
+        `🏆 恭喜 ${name}！你以 ${playerWins} : ${computerWins} 擊敗電腦，成為剪刀石頭布大師！`;
+      setButtonsEnabled(false);
+    } else if (computerWins === 3) {
+      document.getElementById("result").textContent =
+        `💻 很可惜，電腦以 ${computerWins} : ${playerWins} 獲得最終勝利，下次再來挑戰吧！`;
+      setButtonsEnabled(false);
+    } else {
+      document.getElementById("result").textContent = message;
+      roundNum++;
+      document.getElementById("round").textContent = `第 ${roundNum} 回合`;
+    }
+  }
+
+  function updateScore() {
+    document.getElementById("playerScore").textContent = playerWins;
+    document.getElementById("computerScore").textContent = computerWins;
+  }
+
+  function setButtonsEnabled(enabled) {
+    document.querySelectorAll(".choice-button").forEach(button => button.disabled = !enabled);
+  }
+
+  function resetGame() {
+    playerWins = 0; computerWins = 0; roundNum = 1;
+    document.getElementById("loginArea").style.display = "block";
+    document.getElementById("gameArea").style.display = "none";
+    document.getElementById("playerName").value = "";
+    document.getElementById("equipment").value = "";
+    document.getElementById("round").textContent = "第 1 回合";
+    document.getElementById("playerHand").textContent = "❔";
+    document.getElementById("computerHand").textContent = "❔";
+    document.getElementById("result").textContent = "準備好開始冒險了嗎？";
+    document.getElementById("history").innerHTML = "";
+    document.getElementById("historyArea").style.display = "none";
+    updateScore();
+    setButtonsEnabled(true);
+  }
+</script>
+</body>
+</html>
