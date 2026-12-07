@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>雙骰子冒險遊戲 🎲</title>
+<style>
+:root{--ink:#242447;--muted:#777894;--purple:#7257e8;--pink:#f08bb5;--blue:#5b9cf6;--gold:#f4bd55;--card:#ffffffed}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:radial-gradient(circle at 10% 10%,#dce9ff 0,transparent 32%),radial-gradient(circle at 90% 20%,#f8dff0 0,transparent 30%),linear-gradient(135deg,#f5f2ff,#eaf6ff);padding:24px}
+button,input{font:inherit}
+button{border:0;cursor:pointer;transition:transform .18s,box-shadow .18s,filter .18s}
+button:hover{transform:translateY(-2px);filter:brightness(1.04)}
+button:active{transform:translateY(1px) scale(.99)}
+.wrap{max-width:1040px;margin:auto}
+header{text-align:center;padding:16px 10px 24px}
+.kicker{display:inline-block;padding:7px 14px;border-radius:99px;background:#fff9;color:#6855c9;font-size:.82rem;font-weight:800;letter-spacing:.08em}
+h1{font-size:clamp(2rem,5vw,3.4rem);margin:12px 0 8px;letter-spacing:.03em}
+.subtitle{color:var(--muted);margin:0}
+.card{background:var(--card);border:1px solid #ffffffb8;border-radius:24px;padding:clamp(18px,3vw,30px);box-shadow:0 14px 40px #514b8c14;backdrop-filter:blur(10px);margin-bottom:18px}
+.setup-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+label{display:block;font-weight:800;font-size:.9rem;margin-bottom:7px}
+input{width:100%;padding:13px 14px;border:1.5px solid #e4e3f2;border-radius:13px;background:#fff;outline:none;color:var(--ink)}
+input:focus{border-color:var(--purple);box-shadow:0 0 0 3px #7257e822}
+.primary{background:linear-gradient(120deg,#7659e9,#9b70ec);color:#fff;padding:13px 22px;border-radius:14px;font-weight:900;box-shadow:0 8px 18px #7659e933}
+.secondary{background:#f0edff;color:#6652c7;padding:11px 17px;border-radius:12px;font-weight:800}
+.danger{background:#fff0f4;color:#c34f78;padding:11px 17px;border-radius:12px;font-weight:800}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.welcome{margin-top:16px;padding:13px 16px;border-radius:14px;background:#f2f0ff;color:#5c4bb2;font-weight:700;display:none}
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.mode{padding:20px;border-radius:19px;background:#f7f6ff;border:2px solid transparent;text-align:left;color:var(--ink)}
+.mode.selected{border-color:var(--purple);background:#f1edff;box-shadow:0 5px 18px #7257e81c}
+.mode .emoji{font-size:2rem}.mode strong{display:block;font-size:1.1rem;margin:8px 0 5px}.mode small{color:var(--muted);line-height:1.6}
+.section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 15px}
+.section-title h2{margin:0;font-size:1.25rem}
+.pill{background:#f1efff;color:#6855c9;border-radius:99px;padding:6px 11px;font-size:.8rem;font-weight:800}
+.skill-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.skill{padding:13px 10px;border-radius:15px;background:#f7f7fb;border:2px solid transparent;text-align:center;color:var(--ink)}
+.skill.selected{border-color:var(--purple);background:#f1edff}
+.skill b{display:block;margin:5px 0}.skill small{color:var(--muted);font-size:.75rem;line-height:1.4;display:block}
+.battle{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.player-panel{border-radius:20px;padding:18px;background:linear-gradient(145deg,#f2efff,#faf8ff);text-align:center}
+.player-panel.computer{background:linear-gradient(145deg,#edf5ff,#f8fbff)}
+.player-name{font-weight:900;font-size:1.05rem}
+.dice-row{display:flex;justify-content:center;gap:12px;margin:16px 0}
+.die{width:66px;height:66px;background:#fff;border-radius:16px;box-shadow:0 7px 16px #39335a1c;display:grid;place-items:center;font-size:2.5rem;animation:pop .35s ease both}
+.die.rolling{animation:shake .55s ease}
+.total{font-weight:900;color:#6453c5}.computer .total{color:#397bc8}
+.scoreline{display:flex;justify-content:center;gap:10px;margin-top:10px;color:var(--muted);font-size:.9rem}
+.scoreline b{color:var(--ink)}
+.result{margin-top:14px;padding:15px;border-radius:15px;background:#f7f6fc;text-align:center;font-weight:800;min-height:54px}
+.log{max-height:210px;overflow:auto;padding:0;margin:0;list-style:none}
+.log li{padding:9px 2px;border-bottom:1px solid #eeeef5;color:#62627e;font-size:.9rem}
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
+.tile{position:relative;min-height:82px;border-radius:15px;padding:10px 5px;background:#f3f2fa;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:5px;border:2px solid transparent}
+.tile .tile-icon{font-size:1.45rem}.tile small{font-size:.72rem;color:var(--muted)}
+.tile.start{background:#e9e4ff}.tile.chance{background:#e9f8ed}.tile.fate{background:#eaf2ff}.tile.wish{background:#fff5df}
+.tile.here-player{border-color:#7659e9;box-shadow:0 0 0 3px #7659e822}
+.tile.here-computer{border-color:#4c9be8;box-shadow:0 0 0 3px #4c9be822}
+.markers{font-size:.8rem;letter-spacing:2px}
+.progress-wrap{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:15px 0}
+.progress-label{display:flex;justify-content:space-between;font-size:.85rem;font-weight:800;margin-bottom:6px}
+.track{height:9px;background:#eeeef6;border-radius:99px;overflow:hidden}.fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#8b6af0,#c18bea);transition:width .4s}
+.fill.blue{background:linear-gradient(90deg,#5597e8,#83c5f5)}
+.hidden{display:none!important}
+@keyframes pop{0%{transform:scale(.65) rotate(-12deg);opacity:.3}100%{transform:scale(1);opacity:1}}
+@keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-16deg) scale(1.08)}40%{transform:rotate(16deg)}60%{transform:rotate(-10deg)}80%{transform:rotate(8deg)}}
+@media(max-width:650px){body{padding:13px}.setup-grid,.mode-grid,.battle{grid-template-columns:1fr}.skill-grid{grid-template-columns:1fr 1fr}.board{grid-template-columns:repeat(5,1fr);gap:5px}.tile{min-height:70px;padding:5px 2px}.tile small{font-size:.65rem}.die{width:58px;height:58px}.progress-wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><span class="kicker">ADVENTURE DICE · DOUBLE DICE QUEST</span><h1>🎲 雙骰子冒險遊戲</h1><p class="subtitle">擲出你的好運，成為雙骰冒險大師！</p></header>
+
+<section class="card" id="setup">
+  <div class="section-title"><h2>✨ 冒險者資料</h2><span class="pill">STEP 01</span></div>
+  <div class="setup-grid">
+    <div><label for="playerName">冒險者名字</label><input id="playerName" maxlength="16" placeholder="輸入你的名字" value="冒險者"></div>
+    <div><label for="equipment">你的專屬裝備</label><input id="equipment" maxlength="24" placeholder="例如：黃金鍵盤、魔法魔杖" value="幸運骰子"></div>
+  </div>
+  <div class="welcome" id="welcome"></div>
+  <div class="section-title" style="margin-top:24px"><h2>🕹️ 選擇遊戲模式</h2><span class="pill">STEP 02</span></div>
+  <div class="mode-grid">
+    <button class="mode selected" data-mode="basic"><span class="emoji">⚔️</span><strong>基本版｜終極對決</strong><small>豹子通殺，否則比較總點數。先取得 3 勝的一方獲勝！</small></button>
+    <button class="mode" data-mode="advanced"><span class="emoji">🗺️</span><strong>進階版｜冒險地圖</strong><small>每回合勝方前進，穿越機會、命運與許願池，先完成兩圈者獲勝！</small></button>
+  </div>
+  <div id="skillArea" class="hidden">
+    <div class="section-title" style="margin-top:22px"><h2>🌟 選擇幸運骰子技能</h2><span class="pill">STEP 03</span></div>
+    <div class="skill-grid">
+      <button class="skill selected" data-skill="1"><span>💜</span><b>魔法紫</b><small>前 3 回合，你其中一顆骰子固定為 6</small></button>
+      <button class="skill" data-skill="2"><span>💙</span><b>星空藍</b><small>第 1 回合，你必定擲出豹子</small></button>
+      <button class="skill" data-skill="3"><span>❤️</span><b>勇氣紅</b><small>第 1 回合若電腦獲勝，抵銷該勝場</small></button>
+      <button class="skill" data-skill="4"><span>💛</span><b>幸運金</b><small>前 3 回合，電腦擲出豹子會重新擲骰</small></button>
+    </div>
+  </div>
+  <div class="actions" style="margin-top:20px"><button class="primary" id="startBtn">開始冒險！ ✨</button></div>
+</section>
+
+<section class="card hidden" id="game">
+  <div class="section-title"><h2 id="gameTitle">⚔️ 雙骰子終極對決</h2><span class="pill" id="roundTag">第 1 回合</span></div>
+  <div id="basicScore" class="scoreline" style="margin:0 0 14px"><span>🏆 你：<b id="pWins">0</b> 勝</span><span>🤖 電腦：<b id="cWins">0</b> 勝</span><span>目標：3 勝</span></div>
+  <div class="battle">
+    <div class="player-panel"><div class="player-name" id="pName">玩家</div><div class="dice-row"><div class="die" id="pDie1">⚀</div><div class="die" id="pDie2">⚀</div></div><div class="total" id="pTotal">等待擲骰</div></div>
+    <div class="player-panel computer"><div class="player-name">🤖 電腦對手</div><div class="dice-row"><div class="die" id="cDie1">⚀</div><div class="die" id="cDie2">⚀</div></div><div class="total" id="cTotal">等待擲骰</div></div>
+  </div>
+  <div class="result" id="result">準備好了嗎？按下擲骰按鈕開始這一回合！</div>
+  <div id="mapArea" class="hidden">
+    <div class="section-title" style="margin-top:22px"><h2>🗺️ 冒險地圖</h2><span class="pill">目標：兩圈</span></div>
+    <div class="progress-wrap">
+      <div><div class="progress-label"><span id="pProgressText">你：0 / 2 圈</span><span id="pPosText">起點</span></div><div class="track"><div class="fill" id="pProgress" style="width:0%"></div></div></div>
+      <div><div class="progress-label"><span id="cProgressText">電腦：0 / 2 圈</span><span id="cPosText">起點</span></div><div class="track"><div class="fill blue" id="cProgress" style="width:0%"></div></div></div>
+    </div>
+    <div class="board" id="board"></div>
+  </div>
+  <div class="actions" style="justify-content:center;margin-top:18px"><button class="primary" id="rollBtn">🎲 擲骰！</button><button class="secondary hidden" id="nextBtn">下一回合 →</button><button class="danger" id="restartBtn">重新開始</button></div>
+  <div class="section-title" style="margin-top:24px"><h2>📜 冒險紀錄</h2><span class="pill">LIVE LOG</span></div>
+  <ul class="log" id="log"><li>✨ 冒險即將開始……</li></ul>
+</section>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const diceFace=['','⚀','⚁','⚂','⚃','⚄','⚅'];
+const BOARD=[['起點','🏁','start'],['機會','🍀','chance'],['普通道路','🛤️','normal'],['命運','🔮','fate'],['許願池','💧','wish'],['普通道路','🛤️','normal'],['機會','🍀','chance'],['普通道路','🛤️','normal'],['命運','🔮','fate'],['許願池','💧','wish']];
+let mode='basic',skill='1',state={},pending=false;
+document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.mode').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');mode=b.dataset.mode;$('skillArea').classList.toggle('hidden',mode!=='advanced')}));
+document.querySelectorAll('.skill').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.skill').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');skill=b.dataset.skill}));
+function log(s){const li=document.createElement('li');li.textContent=s;$('log').prepend(li)}
+function rand(){return Math.floor(Math.random()*6)+1}
+function rollPair(){return [rand(),rand()]}
+function isPair(d){return d[0]===d[1]}
+function decide(p,c){if(isPair(p)&&!isPair(c))return 1;if(isPair(c)&&!isPair(p))return -1;return p[0]+p[1]>c[0]+c[1]?1:p[0]+p[1]<c[0]+c[1]?-1:0}
+function showDice(p,c){[['pDie1',p[0]],['pDie2',p[1]],['cDie1',c[0]],['cDie2',c[1]]].forEach(([id,n])=>{$(id).textContent=diceFace[n];$(id).classList.remove('rolling');void $(id).offsetWidth;$(id).classList.add('rolling')});$('pTotal').textContent=`總點數 ${p[0]+p[1]}${isPair(p)?' · 🐆 豹子':''}`;$('cTotal').textContent=`總點數 ${c[0]+c[1]}${isPair(c)?' · 🐆 豹子':''}`}
+function verdict(r,p,c){if(r===1&&isPair(p)&&!isPair(c))return '🐆 你擲出豹子！豹子通殺，這回合你獲勝！';if(r===-1&&isPair(c)&&!isPair(p))return '🐆 電腦擲出豹子！豹子通殺，電腦獲勝！';if(r===1)return '🎉 你的總點數比較大，這回合你獲勝！';if(r===-1)return '💥 電腦的總點數比較大，這回合電腦獲勝！';return '🤝 雙方總點數相同，平手！'}
+function start(){const name=$('playerName').value.trim()||'冒險者',equip=$('equipment').value.trim()||'勇氣';state={name,equip,round:1,pWins:0,cWins:0,pPos:0,cPos:0,pLaps:0,cLaps:0,done:false};$('pName').textContent='🧙 '+name;$('welcome').style.display='block';$('welcome').textContent=`歡迎勇敢的冒險者【${name}】！你已裝備【${equip}】，準備迎接雙骰冒險挑戰！`;$('setup').classList.add('hidden');$('game').classList.remove('hidden');$('log').innerHTML='';$('result').textContent='準備好了嗎？按下擲骰按鈕開始這一回合！';$('rollBtn').classList.remove('hidden');$('nextBtn').classList.add('hidden');$('basicScore').classList.toggle('hidden',mode!=='basic');$('mapArea').classList.toggle('hidden',mode!=='advanced');$('gameTitle').textContent=mode==='basic'?'⚔️ 雙骰子終極對決（基本版）':'🗺️ 雙骰子冒險地圖（進階版）';if(mode==='advanced')log(`✨ 你選擇了【${({'1':'魔法紫','2':'星空藍','3':'勇氣紅','4':'幸運金'})[skill]}】技能！`);render()}
+function resolveTile(pos,who){const [name,,type]=BOARD[pos];let extra=0,msg=`📍 ${who} 前進到第 ${pos+1} 格：${name}`;if(type==='chance'||type==='fate'){const e=['forward','back','nothing'][Math.floor(Math.random()*3)];if(e==='forward'){extra=1;msg+=type==='chance'?'｜🍀 機會：好運降臨，額外前進 1 格！':'｜🔮 命運眷顧，額外前進 1 格！'}else if(e==='back'){extra=-1;msg+=type==='chance'?'｜🌧️ 機會：遇到小插曲，退回 1 格。':'｜🌀 命運考驗，退回 1 格。'}else msg+=type==='chance'?'｜✨ 平安通過，沒有額外效果。':'｜🌟 命運平穩，沒有額外效果。'}else if(type==='wish')msg+='｜💧 許願池：許下一個願望！本次平安通過。';log(msg);return extra}
+function move(who){let pos=state[who+'Pos'],laps=state[who+'Laps'];pos++;if(pos>=10){pos=0;laps++}const extra=resolveTile(pos,who==='p'?'你':'電腦');if(extra===1){pos++;if(pos>=10){pos=0;laps++}}else if(extra===-1){pos--;if(pos<0){pos=9;laps=Math.max(0,laps-1)}}state[who+'Pos']=pos;state[who+'Laps']=laps}
+function render(){if(mode==='basic'){$('pWins').textContent=state.pWins;$('cWins').textContent=state.cWins;$('roundTag').textContent=`第 ${state.round} 回合`}else{$('roundTag').textContent=`第 ${state.round} 回合`;$('pProgressText').textContent=`你：${state.pLaps} / 2 圈`;$('cProgressText').textContent=`電腦：${state.cLaps} / 2 圈`;$('pPosText').textContent=BOARD[state.pPos][0];$('cPosText').textContent=BOARD[state.cPos][0];$('pProgress').style.width=Math.min(100,(state.pLaps*10+state.pPos)/20*100)+'%';$('cProgress').style.width=Math.min(100,(state.cLaps*10+state.cPos)/20*100)+'%';$('board').innerHTML=BOARD.map((t,i)=>`<div class="tile ${t[2]} ${state.pPos===i?'here-player':''} ${state.cPos===i?'here-computer':''}"><span class="tile-icon">${t[1]}</span><b>${t[0]}</b><small>第 ${i+1} 格</small><span class="markers">${state.pPos===i?'🧙':''}${state.cPos===i?'🤖':''}</span></div>`).join('')}}
+function finish(player){state.done=true;$('rollBtn').classList.add('hidden');$('nextBtn').classList.add('hidden');$('result').textContent=player?(mode==='basic'?`🏆 恭喜【${state.name}】以 ${state.pWins}：${state.cWins} 擊敗電腦，成為雙骰大師！`:`🎉 恭喜【${state.name}】率先完成兩圈，成為冒險冠軍！`):(mode==='basic'?`💻 電腦以 ${state.cWins}：${state.pWins} 獲得最終勝利，下次再來挑戰！`:'🤖 電腦率先完成兩圈，獲得這場冒險的勝利！');log('🏆 '+$('result').textContent)}
+function roll(){if(state.done||pending)return;pending=true;$('rollBtn').disabled=true;let p,c;if(mode==='advanced'&&skill==='1'&&state.round<=3){p=[6,rand()];log('💜 魔法紫發動：你的其中一顆骰子固定為 6！')}else if(mode==='advanced'&&skill==='2'&&state.round===1){const n=rand();p=[n,n];log('💙 星空藍發動：你必定擲出豹子！')}else p=rollPair();c=rollPair();if(mode==='advanced'&&skill==='4'&&state.round<=3){while(isPair(c)){log('💛 幸運金發動：電腦擲出豹子，重新擲骰！');c=rollPair()}}showDice(p,c);const r=decide(p,c);$('result').textContent=verdict(r,p,c);log(`第 ${state.round} 回合｜你 ${p.join('、')}（${p[0]+p[1]}）｜電腦 ${c.join('、')}（${c[0]+c[1]}）`);if(mode==='basic'){if(r===1)state.pWins++;if(r===-1)state.cWins++;render();if(state.pWins>=3||state.cWins>=3){finish(state.pWins===3)}else nextReady()}else{if(r===1)move('p');else if(r===-1){if(skill==='3'&&state.round===1)log('❤️ 勇氣紅發動：抵銷電腦這次勝利！電腦不前進。');else move('c')}else log('本回合平手，雙方留在原地。');render();log(`📊 目前圈數：你 ${state.pLaps}/2 圈｜電腦 ${state.cLaps}/2 圈`);if(state.pLaps>=2||state.cLaps>=2)finish(state.pLaps>=2);else nextReady()}state.round++}
+function nextReady(){pending=false;$('rollBtn').disabled=false;$('rollBtn').classList.add('hidden');$('nextBtn').classList.remove('hidden')}
+$('startBtn').addEventListener('click',start);$('rollBtn').addEventListener('click',roll);$('nextBtn').addEventListener('click',()=>{$('nextBtn').classList.add('hidden');$('rollBtn').classList.remove('hidden');$('result').textContent='新的一回合，準備擲骰！';$('roundTag').textContent=`第 ${state.round} 回合`;pending=false});$('restartBtn').addEventListener('click',()=>{$('game').classList.add('hidden');$('setup').classList.remove('hidden');$('welcome').style.display='none'});
+</script>
+</body>
+</html>
